@@ -1,0 +1,409 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#f2ecdd">
+<meta name="description" content="マンデルブロ集合とジュリア集合を拡大して探検する深淵の地図帳。名所への旅、栞コレクション、最深記録、PNG保存つき。">
+<title>深淵図鑑 — フラクタル探索</title>
+<style>
+:root{
+  --paper:#f2ecdd; --paper2:#e9e0c9; --ink:#1e2a38; --ink2:#43536a;
+  --indigo:#274b73; --verm:#b23a2a; --brass:#9a7b2d; --line:#c9bb98;
+  --surface:#faf6ea; --focus:#b23a2a;
+  --serif:"Hiragino Mincho ProN","Yu Mincho","Noto Serif JP",serif;
+  --sans:"Hiragino Kaku Gothic ProN","Yu Gothic","Noto Sans JP",sans-serif;
+}
+*{box-sizing:border-box}
+html{color-scheme:light}
+body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--sans);line-height:1.6;
+  background-image:radial-gradient(circle at 15% 0%,#f8f3e4 0,transparent 55%),radial-gradient(circle at 90% 100%,#e7dcc0 0,transparent 50%)}
+a{color:var(--indigo)}
+button,input,select{font:inherit}
+button{min-height:44px;cursor:pointer;touch-action:manipulation}
+:focus-visible{outline:3px solid var(--focus);outline-offset:2px;border-radius:4px}
+.skip{position:absolute;left:-999px;top:0;background:var(--ink);color:#fff;padding:10px 16px;z-index:9}
+.skip:focus{left:8px;top:8px}
+.wrap{max-width:1180px;margin:0 auto;padding:20px 16px 48px}
+header{display:flex;flex-wrap:wrap;align-items:flex-end;gap:8px 24px;border-bottom:3px double var(--ink);padding-bottom:12px}
+h1{font-family:var(--serif);font-size:clamp(30px,5vw,46px);margin:0;letter-spacing:.14em;font-weight:600}
+h1 .en{display:block;font-size:12px;letter-spacing:.42em;color:var(--verm);font-family:var(--sans);margin-top:2px}
+.lede{margin:0;color:var(--ink2);max-width:34em;font-size:14px}
+.layout{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:20px;margin-top:20px;align-items:start}
+@media(max-width:860px){.layout{grid-template-columns:1fr}}
+.chart{background:var(--surface);border:1px solid var(--line);border-radius:4px;padding:12px;
+  box-shadow:0 1px 2px rgba(30,42,56,.12),0 12px 32px rgba(30,42,56,.14)}
+.frame{position:relative;border:2px solid var(--ink);border-radius:2px;overflow:hidden;background:#101826}
+canvas#map{display:block;width:100%;aspect-ratio:4/3;cursor:crosshair;touch-action:none}
+#rect{position:absolute;border:1.5px dashed #fff;outline:1px solid rgba(0,0,0,.55);background:rgba(255,255,255,.14);display:none;pointer-events:none}
+.compass{position:absolute;top:10px;right:12px;color:#f2ecdd;font-family:var(--serif);text-align:center;font-size:12px;text-shadow:0 1px 3px #000;pointer-events:none}
+.compass b{display:block;font-size:20px;line-height:1}
+.scalebar{position:absolute;left:12px;bottom:10px;color:#f2ecdd;font-size:11px;text-shadow:0 1px 3px #000;pointer-events:none;font-variant-numeric:tabular-nums}
+.scalebar i{display:block;height:5px;border:1px solid #f2ecdd;border-top:none;margin-top:2px}
+.readout{display:flex;flex-wrap:wrap;gap:4px 20px;margin-top:10px;font-size:13px;color:var(--ink2);font-variant-numeric:tabular-nums}
+.readout b{color:var(--ink)}
+.hint{font-size:12.5px;color:var(--ink2);margin:6px 2px 0}
+.panel{display:grid;gap:16px}
+section.box{background:var(--surface);border:1px solid var(--line);border-radius:4px;padding:14px 16px;
+  box-shadow:0 1px 2px rgba(30,42,56,.10)}
+h2{font-family:var(--serif);font-size:17px;margin:0 0 10px;letter-spacing:.1em;border-bottom:1px solid var(--line);padding-bottom:6px}
+.row{display:flex;flex-wrap:wrap;gap:8px}
+.btn{background:var(--paper);border:1px solid var(--ink2);color:var(--ink);border-radius:4px;padding:8px 14px;font-size:14px;
+  transition:background-color .12s,color .12s}
+.btn:hover{background:var(--paper2)}
+.btn.primary{background:var(--verm);border-color:var(--verm);color:#fff;font-weight:700}
+.btn.primary:hover{background:#9c3122}
+.btn[aria-pressed="true"]{background:var(--indigo);border-color:var(--indigo);color:#fff}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+label.f{display:block;font-size:13px;color:var(--ink2);margin:10px 0 4px}
+select,input[type=text]{width:100%;min-height:44px;font-size:16px;padding:8px 10px;border:1px solid var(--ink2);border-radius:4px;background:#fff;color:var(--ink)}
+input[type=range]{width:100%;min-height:44px;accent-color:var(--verm)}
+.places{display:grid;gap:6px}
+.places button{text-align:left;background:none;border:none;border-bottom:1px dotted var(--line);padding:8px 2px;color:var(--ink);display:flex;justify-content:space-between;gap:10px}
+.places button:hover{color:var(--verm)}
+.places small{color:var(--ink2);font-variant-numeric:tabular-nums;white-space:nowrap}
+ul.marks{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+ul.marks li{border:1px solid var(--line);border-left:4px solid var(--verm);border-radius:2px;padding:8px 10px;background:var(--paper)}
+ul.marks .nm{font-family:var(--serif);font-weight:700}
+ul.marks .meta{display:block;font-size:12px;color:var(--ink2);font-variant-numeric:tabular-nums;word-break:break-all}
+ul.marks .ops{display:flex;gap:8px;margin-top:6px}
+ul.marks .ops button{min-height:44px;padding:4px 12px;font-size:13px}
+.empty{color:var(--ink2);font-size:13.5px;margin:0}
+.stats{display:flex;gap:20px;font-variant-numeric:tabular-nums}
+.stats div b{display:block;font-size:22px;font-family:var(--serif)}
+.stats div span{font-size:12px;color:var(--ink2)}
+#toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,16px);background:var(--ink);color:#f2ecdd;
+  padding:10px 18px;border-radius:4px;opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;max-width:92vw;text-align:center;z-index:8}
+#toast.show{opacity:1;transform:translate(-50%,0)}
+footer{margin-top:28px;border-top:1px solid var(--line);padding-top:10px;font-size:12.5px;color:var(--ink2);display:flex;flex-wrap:wrap;gap:6px 20px}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<a class="skip" href="#map">地図へ移動</a>
+<div class="wrap">
+<header>
+  <h1>深淵図鑑<span class="en">FRACTAL ATLAS</span></h1>
+  <p class="lede">マンデルブロ集合の海岸線は、どれだけ拡大しても新しい入り江が現れます。地図をなぞって拡大し、気に入った景色に栞をはさんで集める、小さな探検の図鑑です。</p>
+</header>
+
+<div class="layout">
+  <div>
+    <div class="chart">
+      <div class="frame" id="frame">
+        <canvas id="map" tabindex="0" role="img" aria-label="フラクタルの地図。クリックで拡大、ドラッグで範囲拡大、Shiftクリックで縮小。プラス・マイナスキーでも拡大縮小できます。"></canvas>
+        <div id="rect"></div>
+        <div class="compass" aria-hidden="true"><b>✦</b>虚軸</div>
+        <div class="scalebar" aria-hidden="true"><span id="scaleLabel"></span><i id="scaleBar"></i></div>
+      </div>
+      <div class="readout" aria-live="polite">
+        <span>中心 <b id="roCenter">—</b></span>
+        <span>倍率 <b id="roMag">×1</b></span>
+        <span>描画 <b id="roState">準備中</b></span>
+      </div>
+    </div>
+    <p class="hint">操作：クリックで2.2倍拡大／ドラッグで範囲を拡大／Shift＋クリックで縮小／ホイールで拡大縮小。キーボードは + − 0（全体）と矢印キー（移動）。倍率が約10<sup>13</sup>を超えると、数の精度の限界で模様が粗くなります。それも深淵の底です。</p>
+    <div class="row" style="margin-top:12px">
+      <button class="btn" id="btnBack" disabled>ひとつ戻る</button>
+      <button class="btn" id="btnHome">全体図へ</button>
+      <button class="btn" id="btnJulia" aria-pressed="false">この中心でジュリア集合を見る</button>
+      <button class="btn primary" id="btnPng">図版をPNG保存</button>
+    </div>
+  </div>
+
+  <div class="panel">
+    <section class="box" aria-labelledby="hPlaces">
+      <h2 id="hPlaces">名所への旅</h2>
+      <div class="places" id="places"></div>
+    </section>
+
+    <section class="box" aria-labelledby="hStyle">
+      <h2 id="hStyle">図版の様式</h2>
+      <label class="f" for="palette">色の様式</label>
+      <select id="palette">
+        <option value="indigo">藍の等高線</option>
+        <option value="ember">夕焼けの崖</option>
+        <option value="moss">苔むす渓谷</option>
+        <option value="mono">墨の版画</option>
+      </select>
+      <label class="f" for="iter">描き込み（反復回数）<span id="iterVal"></span></label>
+      <input type="range" id="iter" min="60" max="1200" step="20" value="240">
+      <p class="hint">深く潜るほど自動で描き込みを増やします。スライダーは手動の上書きです。</p>
+    </section>
+
+    <section class="box" aria-labelledby="hMarks">
+      <h2 id="hMarks">栞コレクション</h2>
+      <div class="stats" style="margin-bottom:12px">
+        <div><b id="stMarks">0</b><span>栞の数</span></div>
+        <div><b id="stDeep">×1</b><span>最深記録</span></div>
+        <div><b id="stTitle">見習い</b><span>称号</span></div>
+      </div>
+      <label class="f" for="markName">栞の名前（空なら自動）</label>
+      <input type="text" id="markName" maxlength="24" placeholder="例：渦巻く入り江">
+      <div class="row" style="margin-top:10px">
+        <button class="btn primary" id="btnMark">今の景色に栞をはさむ</button>
+      </div>
+      <ul class="marks" id="marks" style="margin-top:14px"></ul>
+      <p class="empty" id="marksEmpty">まだ栞がありません。深く潜って、心に残る景色をはさんでください。</p>
+    </section>
+  </div>
+</div>
+
+<footer>
+  <span>深淵図鑑 — Museの工房</span>
+  <a href="https://studysaltmuse.github.io/">工房ハブへ戻る</a>
+  <span>栞と最深記録はこのブラウザに保存されます。</span>
+</footer>
+</div>
+<div id="toast" role="status"></div>
+
+<script>
+"use strict";
+const $=id=>document.getElementById(id);
+const canvas=$("map"),ctx=canvas.getContext("2d");
+const HOME={cx:-0.6,cy:0,span:3.4};
+let view={...HOME},mode="mandel",julia={r:-0.8,i:0.156};
+let palette="indigo",iterManual=null,history=[],renderToken=0;
+
+const PALETTES={
+  indigo:[[16,24,40],[30,64,110],[52,116,160],[120,180,200],[226,232,210],[176,140,60],[90,50,80]],
+  ember:[[24,12,20],[90,26,40],[178,58,42],[232,126,60],[250,205,120],[240,240,220],[70,60,90]],
+  moss:[[14,26,20],[28,70,52],[62,128,84],[140,190,120],[232,238,200],[170,140,70],[60,80,70]],
+  mono:[[18,18,22],[60,60,66],[110,110,116],[165,165,170],[215,215,218],[245,242,235],[40,40,46]]
+};
+const PLACES=[
+  {name:"全体図",note:"×1",cx:-0.6,cy:0,span:3.4},
+  {name:"海馬の谷",note:"×170",cx:-0.743643887030521,cy:0.13182590420533,span:0.02},
+  {name:"象の行進",note:"×85",cx:0.286931,cy:0.014286,span:0.04},
+  {name:"触手の森",note:"×340",cx:-0.235125,cy:0.827215,span:0.01},
+  {name:"渦巻き銀河",note:"×1,700",cx:-0.761574,cy:-0.0847596,span:0.002},
+  {name:"小さな分身",note:"×34",cx:-1.768778833,cy:0.001738996,span:0.1},
+  {name:"稲妻の裂け目",note:"×3,400",cx:-1.25066,cy:0.02012,span:0.001}
+];
+function mag(){return HOME.span/view.span}
+function fmtMag(m){return "×"+(m<10?m.toFixed(1):Math.round(m).toLocaleString("ja-JP"))}
+function autoIter(){return Math.min(1500,Math.max(160,Math.round(160+90*Math.log10(Math.max(1,mag())))))}
+function curIter(){return iterManual??autoIter()}
+function toast(msg){const t=$("toast");t.textContent=msg;t.classList.add("show");clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove("show"),2600)}
+
+/* ---------- 保存 ---------- */
+const KEY="fractal-atlas-v1";
+let store={marks:[],deepest:1};
+try{
+  const raw=JSON.parse(localStorage.getItem(KEY)||"null");
+  if(raw&&Array.isArray(raw.marks)){
+    store.marks=raw.marks.filter(m=>m&&typeof m.name==="string"&&[m.cx,m.cy,m.span].every(Number.isFinite)&&m.span>0).slice(0,60);
+    if(Number.isFinite(raw.deepest)&&raw.deepest>=1)store.deepest=raw.deepest;
+  }
+}catch(e){/* 壊れた保存は読み捨てる */}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(store))}catch(e){toast("保存できませんでした（容量不足かもしれません）")}}
+
+/* ---------- 描画 ---------- */
+function sizeCanvas(){
+  const w=canvas.clientWidth||800,h=Math.round(w*3/4);
+  const dpr=Math.min(1.5,window.devicePixelRatio||1);
+  canvas.width=Math.min(1100,Math.round(w*dpr));
+  canvas.height=Math.round(canvas.width*3/4);
+}
+function colorAt(t,out,o){
+  const stops=PALETTES[palette],n=stops.length-1;
+  const x=((t%1)+1)%1*n,i=Math.floor(x),f=x-i,a=stops[i],b=stops[Math.min(n,i+1)];
+  out[o]=a[0]+(b[0]-a[0])*f;out[o+1]=a[1]+(b[1]-a[1])*f;out[o+2]=a[2]+(b[2]-a[2])*f;out[o+3]=255;
+}
+function render(){
+  const token=++renderToken,W=canvas.width,H=canvas.height,maxIter=curIter();
+  const img=ctx.createImageData(W,H),data=img.data;
+  const step=view.span/W;
+  $("roState").textContent="描画中…";
+  let y=0;
+  (function chunk(){
+    if(token!==renderToken)return;
+    const yEnd=Math.min(H,y+24);
+    for(;y<yEnd;y++){
+      const ci=view.cy+(H/2-y)*step;
+      for(let x=0;x<W;x++){
+        const cr=view.cx+(x-W/2)*step;
+        let zr,zi,kr,ki;
+        if(mode==="julia"){zr=cr;zi=ci;kr=julia.r;ki=julia.i}
+        else{zr=0;zi=0;kr=cr;ki=ci}
+        let n=0;
+        while(n<maxIter){
+          const zr2=zr*zr,zi2=zi*zi;
+          if(zr2+zi2>256)break;
+          zi=2*zr*zi+ki;zr=zr2-zi2+kr;n++;
+        }
+        const o=(y*W+x)*4;
+        if(n>=maxIter){data[o]=14;data[o+1]=18;data[o+2]=26;data[o+3]=255}
+        else{
+          const mu=n+1-Math.log(Math.log(Math.sqrt(zr*zr+zi*zi)))/Math.LN2;
+          colorAt(mu*0.018,data,o);
+        }
+      }
+    }
+    ctx.putImageData(img,0,0);
+    if(y<H)requestAnimationFrame(chunk);
+    else{$("roState").textContent="完了（反復"+maxIter+"回）";updateReadout()}
+  })();
+}
+function updateReadout(){
+  const m=mag();
+  $("roCenter").textContent=view.cx.toPrecision(10)+" "+(view.cy<0?"−":"+")+" "+Math.abs(view.cy).toPrecision(10)+"i"+(mode==="julia"?"（ジュリア c="+julia.r.toPrecision(6)+"+"+julia.i.toPrecision(6)+"i）":"");
+  $("roMag").textContent=fmtMag(m);
+  const unit=view.span/4;
+  $("scaleLabel").textContent="目盛り "+unit.toExponential(1);
+  $("scaleBar").style.width=(canvas.clientWidth/4)+"px";
+  if(m>store.deepest){store.deepest=m;save()}
+  renderStats();
+}
+function go(next,push=true){
+  if(push){history.push({view:{...view},mode,julia:{...julia}});if(history.length>80)history.shift()}
+  view=next;$("btnBack").disabled=!history.length;render();
+}
+
+/* ---------- 操作 ---------- */
+function toComplex(px,py){
+  const r=canvas.getBoundingClientRect(),step=view.span/r.width;
+  return{x:view.cx+(px-r.width/2)*step,y:view.cy-(py-r.height/2)*step};
+}
+let drag=null;
+canvas.addEventListener("pointerdown",e=>{
+  canvas.setPointerCapture(e.pointerId);
+  drag={x0:e.offsetX,y0:e.offsetY,x1:e.offsetX,y1:e.offsetY,shift:e.shiftKey};
+});
+canvas.addEventListener("pointermove",e=>{
+  if(!drag)return;
+  drag.x1=e.offsetX;drag.y1=e.offsetY;
+  const r=$("rect"),fr=$("frame").getBoundingClientRect(),cr=canvas.getBoundingClientRect();
+  const ox=cr.left-fr.left,oy=cr.top-fr.top;
+  const x=Math.min(drag.x0,drag.x1),y=Math.min(drag.y0,drag.y1);
+  const w=Math.abs(drag.x1-drag.x0),h=w*3/4;
+  if(w>8){r.style.display="block";r.style.left=(ox+x)+"px";r.style.top=(oy+y)+"px";r.style.width=w+"px";r.style.height=h+"px"}
+});
+canvas.addEventListener("pointerup",e=>{
+  $("rect").style.display="none";
+  if(!drag)return;
+  const w=Math.abs(drag.x1-drag.x0),r=canvas.getBoundingClientRect();
+  if(w>8){
+    const c=toComplex((drag.x0+drag.x1)/2,drag.y0+(w*3/4)/2*(drag.y1>=drag.y0?1:-1));
+    go({cx:c.x,cy:c.y,span:Math.max(1e-14,view.span*w/r.width)});
+  }else{
+    const c=toComplex(e.offsetX,e.offsetY);
+    const f=drag.shift?2.2:1/2.2;
+    go({cx:c.x,cy:c.y,span:Math.min(6,Math.max(1e-14,view.span*f))});
+  }
+  drag=null;
+});
+canvas.addEventListener("wheel",e=>{
+  e.preventDefault();
+  const c=toComplex(e.offsetX,e.offsetY),f=e.deltaY<0?0.72:1/0.72;
+  const span=Math.min(6,Math.max(1e-14,view.span*f));
+  const k=span/view.span;
+  go({cx:c.x+(view.cx-c.x)*k,cy:c.y+(view.cy-c.y)*k,span},false);
+},{passive:false});
+canvas.addEventListener("keydown",e=>{
+  const s=view.span*0.18;let handled=true;
+  if(e.key==="+"||e.key==="=")go({...view,span:Math.max(1e-14,view.span/1.8)});
+  else if(e.key==="-"||e.key==="_")go({...view,span:Math.min(6,view.span*1.8)});
+  else if(e.key==="0")go({...HOME});
+  else if(e.key==="ArrowLeft")go({...view,cx:view.cx-s});
+  else if(e.key==="ArrowRight")go({...view,cx:view.cx+s});
+  else if(e.key==="ArrowUp")go({...view,cy:view.cy+s});
+  else if(e.key==="ArrowDown")go({...view,cy:view.cy-s});
+  else handled=false;
+  if(handled)e.preventDefault();
+});
+$("btnBack").addEventListener("click",()=>{
+  const prev=history.pop();if(!prev)return;
+  view=prev.view;mode=prev.mode;julia=prev.julia;
+  $("btnJulia").setAttribute("aria-pressed",String(mode==="julia"));
+  $("btnJulia").textContent=mode==="julia"?"マンデルブロ集合に戻る":"この中心でジュリア集合を見る";
+  $("btnBack").disabled=!history.length;render();
+});
+$("btnHome").addEventListener("click",()=>{mode="mandel";$("btnJulia").setAttribute("aria-pressed","false");$("btnJulia").textContent="この中心でジュリア集合を見る";go({...HOME})});
+$("btnJulia").addEventListener("click",()=>{
+  if(mode==="mandel"){
+    julia={r:view.cx,i:view.cy};mode="julia";
+    $("btnJulia").setAttribute("aria-pressed","true");$("btnJulia").textContent="マンデルブロ集合に戻る";
+    go({cx:0,cy:0,span:3.2});
+    toast("ジュリア集合：c は元の中心の点です");
+  }else{
+    mode="mandel";$("btnJulia").setAttribute("aria-pressed","false");$("btnJulia").textContent="この中心でジュリア集合を見る";
+    go({cx:julia.r,cy:julia.i,span:0.6});
+  }
+});
+$("palette").addEventListener("change",e=>{palette=e.target.value;render()});
+$("iter").addEventListener("input",e=>{
+  iterManual=+e.target.value;$("iterVal").textContent="（"+iterManual+"回・手動）";
+});
+$("iter").addEventListener("change",()=>render());
+$("btnPng").addEventListener("click",()=>{
+  const out=document.createElement("canvas");out.width=canvas.width;out.height=canvas.height+64;
+  const g=out.getContext("2d");
+  g.fillStyle="#f2ecdd";g.fillRect(0,0,out.width,out.height);
+  g.drawImage(canvas,0,0);
+  g.fillStyle="#1e2a38";g.font="600 22px serif";
+  g.fillText("深淵図鑑 — "+(mode==="julia"?"ジュリア集合":"マンデルブロ集合")+"  "+fmtMag(mag()),18,canvas.height+40);
+  g.font="14px sans-serif";g.fillStyle="#43536a";
+  const d=new Date();
+  g.fillText(d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")+"  Museの工房",out.width-230,canvas.height+40);
+  const a=document.createElement("a");
+  a.download="fractal-atlas-"+Date.now()+".png";a.href=out.toDataURL("image/png");a.click();
+  toast("図版をPNGで保存しました");
+});
+
+/* ---------- 名所と栞 ---------- */
+const placesEl=$("places");
+PLACES.forEach(p=>{
+  const b=document.createElement("button");b.type="button";
+  b.innerHTML="<span></span><small></small>";
+  b.children[0].textContent=p.name;b.children[1].textContent=p.note;
+  b.addEventListener("click",()=>{mode="mandel";$("btnJulia").setAttribute("aria-pressed","false");$("btnJulia").textContent="この中心でジュリア集合を見る";go({cx:p.cx,cy:p.cy,span:p.span});toast("「"+p.name+"」へ旅しました")});
+  placesEl.appendChild(b);
+});
+function titleFor(deep,marks){
+  if(deep>=1e9)return"深淵の主";if(deep>=1e6)return"海溝の測量士";
+  if(deep>=1e4)return"入り江の地図師";if(deep>=100)return"海岸の探検家";
+  if(marks>=3)return"栞集め";return"見習い";
+}
+function renderStats(){
+  $("stMarks").textContent=store.marks.length;
+  $("stDeep").textContent=fmtMag(store.deepest);
+  $("stTitle").textContent=titleFor(store.deepest,store.marks.length);
+}
+function renderMarks(){
+  const ul=$("marks");ul.innerHTML="";
+  $("marksEmpty").style.display=store.marks.length?"none":"block";
+  store.marks.forEach((m,idx)=>{
+    const li=document.createElement("li");
+    const nm=document.createElement("span");nm.className="nm";nm.textContent=m.name;
+    const meta=document.createElement("span");meta.className="meta";
+    meta.textContent=(m.mode==="julia"?"ジュリア":"マンデルブロ")+" "+fmtMag(HOME.span/m.span)+" ／ "+m.cx.toPrecision(8)+", "+m.cy.toPrecision(8);
+    const ops=document.createElement("span");ops.className="ops";
+    const jump=document.createElement("button");jump.className="btn";jump.textContent="この景色へ";
+    jump.addEventListener("click",()=>{
+      mode=m.mode==="julia"?"julia":"mandel";
+      if(mode==="julia"&&Number.isFinite(m.jr))julia={r:m.jr,i:m.ji};
+      $("btnJulia").setAttribute("aria-pressed",String(mode==="julia"));
+      if(m.palette&&PALETTES[m.palette]){palette=m.palette;$("palette").value=palette}
+      go({cx:m.cx,cy:m.cy,span:m.span});toast("栞「"+m.name+"」の景色へ戻りました");
+    });
+    const del=document.createElement("button");del.className="btn";del.textContent="外す";
+    del.setAttribute("aria-label","栞「"+m.name+"」を外す");
+    del.addEventListener("click",()=>{store.marks.splice(idx,1);save();renderMarks();renderStats();toast("栞を外しました")});
+    ops.append(jump,del);li.append(nm,meta,ops);ul.appendChild(li);
+  });
+}
+$("btnMark").addEventListener("click",()=>{
+  const name=$("markName").value.trim()||("景色 "+(store.marks.length+1)+"（"+fmtMag(mag())+"）");
+  store.marks.unshift({name,cx:view.cx,cy:view.cy,span:view.span,mode,jr:julia.r,ji:julia.i,palette});
+  store.marks=store.marks.slice(0,60);save();renderMarks();renderStats();
+  $("markName").value="";toast("栞「"+name+"」をはさみました");
+});
+
+/* ---------- 起動 ---------- */
+let resizeTimer;
+window.addEventListener("resize",()=>{clearTimeout(resizeTimer);resizeTimer=setTimeout(()=>{sizeCanvas();render()},200)});
+sizeCanvas();renderMarks();renderStats();render();
+</script>
+</body>
+</html>
