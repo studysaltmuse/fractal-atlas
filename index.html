@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#f2ecdd">
-<meta name="description" content="マンデルブロ集合とジュリア集合を拡大して探検する深淵の地図帳。名所への旅、栞コレクション、最深記録、PNG保存つき。">
+<meta name="description" content="マンデルブロ集合とジュリア集合を拡大して探検する深淵の地図帳。名所スタンプ帳、栞コレクション、最深記録、PNG保存つき。">
 <title>深淵図鑑 — フラクタル探索</title>
 <style>
 :root{
@@ -62,6 +62,11 @@ input[type=range]{width:100%;min-height:44px;accent-color:var(--verm)}
 .places button{text-align:left;background:none;border:none;border-bottom:1px dotted var(--line);padding:8px 2px;color:var(--ink);display:flex;justify-content:space-between;gap:10px}
 .places button:hover{color:var(--verm)}
 .places small{color:var(--ink2);font-variant-numeric:tabular-nums;white-space:nowrap}
+.places .right{display:flex;align-items:center;gap:8px}
+.stamp{width:30px;height:30px;flex:0 0 30px;border:2px solid var(--line);border-radius:50%;display:grid;place-items:center;font-family:var(--serif);font-size:13px;color:var(--ink2);transform:rotate(-8deg)}
+.stamp.got{border-color:var(--verm);color:var(--verm);font-weight:700;background:rgba(178,58,42,.07)}
+.placesProgress{margin:10px 0 0;font-size:13px;color:var(--ink2)}
+.placesProgress b{color:var(--verm)}
 ul.marks{list-style:none;margin:0;padding:0;display:grid;gap:8px}
 ul.marks li{border:1px solid var(--line);border-left:4px solid var(--verm);border-radius:2px;padding:8px 10px;background:var(--paper)}
 ul.marks .nm{font-family:var(--serif);font-weight:700}
@@ -69,7 +74,7 @@ ul.marks .meta{display:block;font-size:12px;color:var(--ink2);font-variant-numer
 ul.marks .ops{display:flex;gap:8px;margin-top:6px}
 ul.marks .ops button{min-height:44px;padding:4px 12px;font-size:13px}
 .empty{color:var(--ink2);font-size:13.5px;margin:0}
-.stats{display:flex;gap:20px;font-variant-numeric:tabular-nums}
+.stats{display:flex;flex-wrap:wrap;gap:12px 20px;font-variant-numeric:tabular-nums}
 .stats div b{display:block;font-size:22px;font-family:var(--serif)}
 .stats div span{font-size:12px;color:var(--ink2)}
 #toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,16px);background:var(--ink);color:#f2ecdd;
@@ -115,6 +120,7 @@ footer{margin-top:28px;border-top:1px solid var(--line);padding-top:10px;font-si
     <section class="box" aria-labelledby="hPlaces">
       <h2 id="hPlaces">名所への旅</h2>
       <div class="places" id="places"></div>
+      <p class="placesProgress" id="placesProgress" aria-live="polite"></p>
     </section>
 
     <section class="box" aria-labelledby="hStyle">
@@ -136,6 +142,7 @@ footer{margin-top:28px;border-top:1px solid var(--line);padding-top:10px;font-si
       <div class="stats" style="margin-bottom:12px">
         <div><b id="stMarks">0</b><span>栞の数</span></div>
         <div><b id="stDeep">×1</b><span>最深記録</span></div>
+        <div><b id="stPlaces">0/6</b><span>名所の印</span></div>
         <div><b id="stTitle">見習い</b><span>称号</span></div>
       </div>
       <label class="f" for="markName">栞の名前（空なら自動）</label>
@@ -152,7 +159,7 @@ footer{margin-top:28px;border-top:1px solid var(--line);padding-top:10px;font-si
 <footer>
   <span>深淵図鑑 — Museの工房</span>
   <a href="https://studysaltmuse.github.io/">工房ハブへ戻る</a>
-  <span>栞と最深記録はこのブラウザに保存されます。</span>
+  <span>栞・名所の印・最深記録はこのブラウザに保存されます。</span>
 </footer>
 </div>
 <div id="toast" role="status"></div>
@@ -172,14 +179,15 @@ const PALETTES={
   mono:[[18,18,22],[60,60,66],[110,110,116],[165,165,170],[215,215,218],[245,242,235],[40,40,46]]
 };
 const PLACES=[
-  {name:"全体図",note:"×1",cx:-0.6,cy:0,span:3.4},
-  {name:"海馬の谷",note:"×170",cx:-0.743643887030521,cy:0.13182590420533,span:0.02},
-  {name:"象の行進",note:"×85",cx:0.286931,cy:0.014286,span:0.04},
-  {name:"触手の森",note:"×340",cx:-0.235125,cy:0.827215,span:0.01},
-  {name:"渦巻き銀河",note:"×1,700",cx:-0.761574,cy:-0.0847596,span:0.002},
-  {name:"小さな分身",note:"×34",cx:-1.768778833,cy:0.001738996,span:0.1},
-  {name:"稲妻の裂け目",note:"×3,400",cx:-1.25066,cy:0.02012,span:0.001}
+  {id:"home",name:"全体図",note:"×1",cx:-0.6,cy:0,span:3.4},
+  {id:"seahorse",name:"海馬の谷",note:"×170",cx:-0.743643887030521,cy:0.13182590420533,span:0.02},
+  {id:"elephants",name:"象の行進",note:"×85",cx:0.286931,cy:0.014286,span:0.04},
+  {id:"tentacles",name:"触手の森",note:"×340",cx:-0.235125,cy:0.827215,span:0.01},
+  {id:"galaxy",name:"渦巻き銀河",note:"×1,700",cx:-0.761574,cy:-0.0847596,span:0.002},
+  {id:"minibrot",name:"小さな分身",note:"×34",cx:-1.768778833,cy:0.001738996,span:0.1},
+  {id:"lightning",name:"稲妻の裂け目",note:"×3,400",cx:-1.25066,cy:0.02012,span:0.001}
 ];
+const STAMP_PLACES=PLACES.filter(p=>p.id!=="home");
 function mag(){return HOME.span/view.span}
 function fmtMag(m){return "×"+(m<10?m.toFixed(1):Math.round(m).toLocaleString("ja-JP"))}
 function autoIter(){return Math.min(1500,Math.max(160,Math.round(160+90*Math.log10(Math.max(1,mag())))))}
@@ -188,15 +196,29 @@ function toast(msg){const t=$("toast");t.textContent=msg;t.classList.add("show")
 
 /* ---------- 保存 ---------- */
 const KEY="fractal-atlas-v1";
-let store={marks:[],deepest:1};
+let store={marks:[],deepest:1,visited:{}};
 try{
   const raw=JSON.parse(localStorage.getItem(KEY)||"null");
-  if(raw&&Array.isArray(raw.marks)){
-    store.marks=raw.marks.filter(m=>m&&typeof m.name==="string"&&[m.cx,m.cy,m.span].every(Number.isFinite)&&m.span>0).slice(0,60);
+  if(raw&&typeof raw==="object"){
+    if(Array.isArray(raw.marks))
+      store.marks=raw.marks.filter(m=>m&&typeof m.name==="string"&&[m.cx,m.cy,m.span].every(Number.isFinite)&&m.span>0).slice(0,60);
     if(Number.isFinite(raw.deepest)&&raw.deepest>=1)store.deepest=raw.deepest;
+    if(raw.visited&&typeof raw.visited==="object"&&!Array.isArray(raw.visited)){
+      for(const p of STAMP_PLACES){
+        const d=raw.visited[p.id];
+        if(typeof d==="string"&&/^\d{4}-\d{2}-\d{2}$/.test(d))store.visited[p.id]=d;
+      }
+    }
   }
 }catch(e){/* 壊れた保存は読み捨てる */}
-function save(){try{localStorage.setItem(KEY,JSON.stringify(store))}catch(e){toast("保存できませんでした（容量不足かもしれません）")}}
+function save(){
+  try{localStorage.setItem(KEY,JSON.stringify(store));return true}
+  catch(e){toast("保存できませんでした（容量不足かもしれません）");return false}
+}
+function setModeUI(){
+  $("btnJulia").setAttribute("aria-pressed",String(mode==="julia"));
+  $("btnJulia").textContent=mode==="julia"?"マンデルブロ集合に戻る":"この中心でジュリア集合を見る";
+}
 
 /* ---------- 描画 ---------- */
 function sizeCanvas(){
@@ -315,19 +337,17 @@ canvas.addEventListener("keydown",e=>{
 $("btnBack").addEventListener("click",()=>{
   const prev=history.pop();if(!prev)return;
   view=prev.view;mode=prev.mode;julia=prev.julia;
-  $("btnJulia").setAttribute("aria-pressed",String(mode==="julia"));
-  $("btnJulia").textContent=mode==="julia"?"マンデルブロ集合に戻る":"この中心でジュリア集合を見る";
+  setModeUI();
   $("btnBack").disabled=!history.length;render();
 });
-$("btnHome").addEventListener("click",()=>{mode="mandel";$("btnJulia").setAttribute("aria-pressed","false");$("btnJulia").textContent="この中心でジュリア集合を見る";go({...HOME})});
+$("btnHome").addEventListener("click",()=>{mode="mandel";setModeUI();go({...HOME})});
 $("btnJulia").addEventListener("click",()=>{
   if(mode==="mandel"){
-    julia={r:view.cx,i:view.cy};mode="julia";
-    $("btnJulia").setAttribute("aria-pressed","true");$("btnJulia").textContent="マンデルブロ集合に戻る";
+    julia={r:view.cx,i:view.cy};mode="julia";setModeUI();
     go({cx:0,cy:0,span:3.2});
     toast("ジュリア集合：c は元の中心の点です");
   }else{
-    mode="mandel";$("btnJulia").setAttribute("aria-pressed","false");$("btnJulia").textContent="この中心でジュリア集合を見る";
+    mode="mandel";setModeUI();
     go({cx:julia.r,cy:julia.i,span:0.6});
   }
 });
@@ -353,22 +373,54 @@ $("btnPng").addEventListener("click",()=>{
 
 /* ---------- 名所と栞 ---------- */
 const placesEl=$("places");
-PLACES.forEach(p=>{
-  const b=document.createElement("button");b.type="button";
-  b.innerHTML="<span></span><small></small>";
-  b.children[0].textContent=p.name;b.children[1].textContent=p.note;
-  b.addEventListener("click",()=>{mode="mandel";$("btnJulia").setAttribute("aria-pressed","false");$("btnJulia").textContent="この中心でジュリア集合を見る";go({cx:p.cx,cy:p.cy,span:p.span});toast("「"+p.name+"」へ旅しました")});
-  placesEl.appendChild(b);
-});
-function titleFor(deep,marks){
+function visitedCount(){return STAMP_PLACES.filter(p=>store.visited[p.id]).length}
+function renderPlaces(){
+  placesEl.innerHTML="";
+  PLACES.forEach(p=>{
+    const got=p.id!=="home"&&Boolean(store.visited[p.id]);
+    const b=document.createElement("button");b.type="button";
+    const nm=document.createElement("span");nm.textContent=p.name;
+    const right=document.createElement("span");right.className="right";
+    const note=document.createElement("small");note.textContent=got?store.visited[p.id].slice(5).replace("-","/")+" 訪問":p.note;
+    right.appendChild(note);
+    if(p.id!=="home"){
+      const stamp=document.createElement("span");
+      stamp.className="stamp"+(got?" got":"");stamp.textContent=got?"訪":"未";
+      stamp.setAttribute("aria-hidden","true");right.appendChild(stamp);
+      b.setAttribute("aria-label",p.name+"へ旅する（"+(got?"訪問済み":"未訪問")+"、"+p.note+"）");
+    }
+    b.append(nm,right);
+    b.addEventListener("click",()=>{
+      mode="mandel";setModeUI();go({cx:p.cx,cy:p.cy,span:p.span});
+      if(p.id!=="home"&&!store.visited[p.id]){
+        const d=new Date();
+        store.visited[p.id]=d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+        const ok=save();renderPlaces();renderStats();
+        if(ok)toast(visitedCount()>=STAMP_PLACES.length?"全名所制覇。深淵の地図帳が埋まりました":"「"+p.name+"」の印を押しました（"+visitedCount()+"/"+STAMP_PLACES.length+"）");
+      }else toast("「"+p.name+"」へ旅しました");
+    });
+    placesEl.appendChild(b);
+  });
+  const n=visitedCount(),prog=$("placesProgress");
+  prog.innerHTML="";
+  const b=document.createElement("b");b.textContent=n+"/"+STAMP_PLACES.length;
+  prog.append("名所の印 ",b,document.createTextNode(
+    n>=STAMP_PLACES.length?" — 全名所を訪れました。次は自分の栞で新しい名所を。":
+    n===0?" — 名所へ旅すると朱の印が押されます。":" — あと"+(STAMP_PLACES.length-n)+"か所で全名所制覇です。"));
+}
+function titleFor(deep,marks,stamps){
   if(deep>=1e9)return"深淵の主";if(deep>=1e6)return"海溝の測量士";
-  if(deep>=1e4)return"入り江の地図師";if(deep>=100)return"海岸の探検家";
+  if(deep>=1e4)return"入り江の地図師";
+  if(stamps>=STAMP_PLACES.length)return"名所巡りの旅人";
+  if(deep>=100)return"海岸の探検家";
+  if(stamps>=3)return"入り江巡り";
   if(marks>=3)return"栞集め";return"見習い";
 }
 function renderStats(){
   $("stMarks").textContent=store.marks.length;
   $("stDeep").textContent=fmtMag(store.deepest);
-  $("stTitle").textContent=titleFor(store.deepest,store.marks.length);
+  $("stPlaces").textContent=visitedCount()+"/"+STAMP_PLACES.length;
+  $("stTitle").textContent=titleFor(store.deepest,store.marks.length,visitedCount());
 }
 function renderMarks(){
   const ul=$("marks");ul.innerHTML="";
@@ -383,27 +435,27 @@ function renderMarks(){
     jump.addEventListener("click",()=>{
       mode=m.mode==="julia"?"julia":"mandel";
       if(mode==="julia"&&Number.isFinite(m.jr))julia={r:m.jr,i:m.ji};
-      $("btnJulia").setAttribute("aria-pressed",String(mode==="julia"));
+      setModeUI();
       if(m.palette&&PALETTES[m.palette]){palette=m.palette;$("palette").value=palette}
       go({cx:m.cx,cy:m.cy,span:m.span});toast("栞「"+m.name+"」の景色へ戻りました");
     });
     const del=document.createElement("button");del.className="btn";del.textContent="外す";
     del.setAttribute("aria-label","栞「"+m.name+"」を外す");
-    del.addEventListener("click",()=>{store.marks.splice(idx,1);save();renderMarks();renderStats();toast("栞を外しました")});
+    del.addEventListener("click",()=>{store.marks.splice(idx,1);const ok=save();renderMarks();renderStats();if(ok)toast("栞を外しました")});
     ops.append(jump,del);li.append(nm,meta,ops);ul.appendChild(li);
   });
 }
 $("btnMark").addEventListener("click",()=>{
   const name=$("markName").value.trim()||("景色 "+(store.marks.length+1)+"（"+fmtMag(mag())+"）");
   store.marks.unshift({name,cx:view.cx,cy:view.cy,span:view.span,mode,jr:julia.r,ji:julia.i,palette});
-  store.marks=store.marks.slice(0,60);save();renderMarks();renderStats();
-  $("markName").value="";toast("栞「"+name+"」をはさみました");
+  store.marks=store.marks.slice(0,60);const ok=save();renderMarks();renderStats();
+  $("markName").value="";if(ok)toast("栞「"+name+"」をはさみました");
 });
 
 /* ---------- 起動 ---------- */
 let resizeTimer;
 window.addEventListener("resize",()=>{clearTimeout(resizeTimer);resizeTimer=setTimeout(()=>{sizeCanvas();render()},200)});
-sizeCanvas();renderMarks();renderStats();render();
+sizeCanvas();renderPlaces();renderMarks();renderStats();render();
 </script>
 </body>
 </html>
